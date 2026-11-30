@@ -486,10 +486,10 @@ export interface StreamOptions {
      * With it on the server plays a short warmup video as soon as the connection is up, and the
      * SDK holds back {@link ConnectionState.Connected | 'connected'} — and so the resolution of
      * {@link AgentManager.connect | connect()} — until that video has played out. Without it,
-     * `'connected'` is reported as soon as the data channel opens. The application sees nothing of
-     * the warmup video itself beyond the delay; it is not distinguishable from any other. A fluent
-     * stream ignores the option — the warmup only runs on legacy streams (see
-     * {@link StreamOptions.fluent | fluent}).
+     * `'connected'` is reported once the data channel is open and the session is ready to use. The
+     * application sees nothing of the warmup video itself beyond the delay; it is not
+     * distinguishable from any other. A fluent stream ignores the option — the warmup only runs on
+     * legacy streams (see {@link StreamOptions.fluent | fluent}).
      *
      * @default false
      */
