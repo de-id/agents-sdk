@@ -86,8 +86,7 @@ export interface TextStreamScript {
  *
  * The other payload {@link AgentManager.speak | speak()} accepts. Use it when the audio already
  * exists (a recording, or speech you synthesized yourself) instead of having a provider generate
- * it from text. Talks (V2) and Clips (V3) agents only: an Expressive (V4) agent drops an audio
- * script without an error.
+ * it from text.
  *
  * @example Audio file
  * ```ts
@@ -109,10 +108,17 @@ export interface AudioStreamScript {
      * URL of the audio file the agent lip-syncs to.
      *
      * The URL has to be publicly reachable, since the file is fetched server-side rather than
-     * uploaded from the browser. The file may be at most 15 MB.
+     * uploaded from the browser. The file may be at most 50 MB.
      * @example "https://www.yourwebsite.com/audio.mp3"
      */
     audio_url: string;
+
+    /**
+     * Sentiment name to speak with. Expressive (V4) agents only; if the agent does not support the
+     * requested sentiment, its default sentiment is used.
+     * @example "friendly"
+     */
+    sentiment?: string;
 }
 
 /**
