@@ -108,7 +108,7 @@ export interface AudioStreamScript {
      * URL of the audio file the agent lip-syncs to.
      *
      * The URL has to be publicly reachable, since the file is fetched server-side rather than
-     * uploaded from the browser. The file may be at most 50 MB.
+     * uploaded from the browser. The file may be at most 50 MB and 90 seconds long.
      * @example "https://www.yourwebsite.com/audio.mp3"
      */
     audio_url: string;
