@@ -1159,8 +1159,8 @@ export interface AgentManager {
      *
      * Unlike {@link AgentManager.chat | chat()} the agent's LLM is not involved, so this is how you
      * script greetings and canned lines. Pass a plain string as a shorthand for a text script. See
-     * {@link SpeakScript}, {@link TextStreamScript} and {@link AudioStreamScript}. Text
-     * scripts also accept an optional `sentiment`, for Expressive (V4) agents only; if the
+     * {@link SpeakScript}, {@link TextStreamScript} and {@link AudioStreamScript}. Text and
+     * audio scripts also accept an optional `sentiment`, for Expressive (V4) agents only; if the
      * requested sentiment is not supported by the agent, the default sentiment is used.
      *
      * @see [Create a video stream](https://docs.d-id.com/reference/createvideoagentstream) — the request
