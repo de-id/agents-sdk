@@ -24,6 +24,7 @@ import {
     StreamType,
 } from '../../types';
 import { isChatModeWithoutChat, isTextualChat } from '../../utils/chat';
+import { retryOperation } from '../../utils/retry-operation';
 import { initializeAnalytics } from '../analytics/mixpanel';
 import { createChat } from '../chat';
 import { getInitialMessages } from '../chat/intial-messages';
@@ -648,6 +649,99 @@ describe('createAgentManager', () => {
                     ([state]) => state
                 );
                 expect(states[states.length - 1]).toBe(ConnectionState.Fail);
+            });
+        });
+
+        describe('connected reported by the transport before connect() has stored the session', () => {
+            function connectedFirst(result: () => Promise<any>) {
+                (initializeStreamAndChat as jest.Mock).mockImplementationOnce(async (_agent, options) => {
+                    options.callbacks.onConnectionStateChange(ConnectionState.Connected);
+                    return result();
+                });
+            }
+
+            const reportedStates = () =>
+                (mockOptions.callbacks.onConnectionStateChange as jest.Mock).mock.calls.map(([state]) => state);
+
+            it('should report it once the session is stored, with the stream it negotiated', async () => {
+                const fluent = StreamingManagerFactory.build({
+                    streamType: StreamType.Fluent,
+                    interruptAvailable: true,
+                });
+                connectedFirst(async () => ({ streamingManager: fluent, chat: mockChat }));
+                const seen: unknown[] = [];
+                (mockOptions.callbacks.onConnectionStateChange as jest.Mock).mockImplementation(state => {
+                    if (state === ConnectionState.Connected) {
+                        seen.push({
+                            streamType: manager.getStreamType(),
+                            interruptAvailable: manager.isInterruptAvailable(),
+                            connectionState: manager.getConnectionState(),
+                        });
+                    }
+                });
+
+                await manager.connect();
+
+                expect(seen).toEqual([
+                    {
+                        streamType: StreamType.Fluent,
+                        interruptAvailable: true,
+                        connectionState: ConnectionState.Connected,
+                    },
+                ]);
+            });
+
+            it('should not report it for an attempt that fails before the session is stored', async () => {
+                connectedFirst(async () => {
+                    throw new HttpError(409, 'Conflict');
+                });
+
+                await expect(manager.connect()).rejects.toThrow();
+
+                expect(reportedStates()).not.toContain(ConnectionState.Connected);
+                expect(manager.getConnectionState()).toBe(ConnectionState.Fail);
+            });
+
+            it('should report it once when a retried attempt succeeds', async () => {
+                (retryOperation as jest.Mock).mockImplementationOnce((attempt: () => Promise<unknown>) =>
+                    attempt().catch(() => attempt())
+                );
+                connectedFirst(async () => {
+                    throw new Error('Stream failed');
+                });
+                connectedFirst(async () => ({ streamingManager: mockStreamingManager, chat: mockChat }));
+
+                await manager.connect();
+
+                expect(initializeStreamAndChat).toHaveBeenCalledTimes(2);
+                expect(reportedStates().filter(state => state === ConnectionState.Connected)).toHaveLength(1);
+            });
+
+            it('should not report it when disconnect() lands while connecting', async () => {
+                let release: () => void = () => {};
+                connectedFirst(
+                    () =>
+                        new Promise(resolve => {
+                            release = () => resolve({ streamingManager: mockStreamingManager, chat: mockChat });
+                        })
+                );
+
+                const connecting = manager.connect();
+                await new Promise(resolve => setTimeout(resolve, 0));
+                await manager.disconnect();
+                release();
+                await connecting;
+
+                expect(reportedStates()).not.toContain(ConnectionState.Connected);
+                expect(manager.getConnectionState()).toBe(ConnectionState.Disconnected);
+            });
+
+            it('should not report it when connect() keeps no session', async () => {
+                connectedFirst(async () => ({ chat: mockChat }));
+
+                await manager.connect();
+
+                expect(reportedStates()).not.toContain(ConnectionState.Connected);
             });
         });
 

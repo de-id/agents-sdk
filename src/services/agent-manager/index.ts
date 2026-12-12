@@ -72,6 +72,34 @@ const MISSING_SRC_OBJECT_READY =
 // States a held session can be left in once it is over: the server ended it, or the transport failed.
 const SESSION_ENDED_STATES = [ConnectionState.Disconnected, ConnectionState.Closed, ConnectionState.Fail];
 
+// The transport reports `connected` once its own connection is up, which can be before `connect()`
+// has stored the session. Held until then, so `connected` is when `chat()` and `speak()` work.
+function holdConnectedUntilStored(forward: (state: ConnectionState, reason?: string) => void) {
+    let stored = false;
+    let held: { reason?: string } | undefined;
+
+    return {
+        onConnectionStateChange(state: ConnectionState, reason?: string) {
+            if (state === ConnectionState.Connected && !stored) {
+                held = { reason };
+                return;
+            }
+
+            held = undefined;
+            forward(state, reason);
+        },
+        release() {
+            stored = true;
+
+            if (held) {
+                const { reason } = held;
+                held = undefined;
+                forward(ConnectionState.Connected, reason);
+            }
+        },
+    };
+}
+
 /**
  * Creates an {@link AgentManager} for one agent: its chat, its video stream and its connections.
  *
@@ -358,14 +386,19 @@ export async function createAgentManager(agent: string, options: AgentManagerOpt
               )
             : Promise.resolve(undefined);
         const initPromise = retryOperation(
-            () =>
-                initializeStreamAndChat(
+            () => {
+                const connectedGate = holdConnectedUntilStored((state, reason) =>
+                    callbacks.onConnectionStateChange?.(state, reason)
+                );
+
+                return initializeStreamAndChat(
                     agentEntity,
                     {
                         ...managerOptions,
                         mode: items.chatMode,
                         callbacks: {
                             ...callbacks,
+                            onConnectionStateChange: connectedGate.onConnectionStateChange,
                             onVideoIdChange: updateVideoId,
                             onMessage,
                         },
@@ -375,7 +408,8 @@ export async function createAgentManager(agent: string, options: AgentManagerOpt
                     agentsApi,
                     analytics,
                     items.chat
-                ),
+                ).then(result => ({ ...result, connectedGate }));
+            },
             {
                 limit: 3,
                 timeout: CONNECTION_RETRY_TIMEOUT_MS,
@@ -401,7 +435,10 @@ export async function createAgentManager(agent: string, options: AgentManagerOpt
         });
 
         const previousChatId = items.chat?.id;
-        const [socketManager, { streamingManager, chat }] = await Promise.all([websocketPromise, initPromise]);
+        const [socketManager, { streamingManager, chat, connectedGate }] = await Promise.all([
+            websocketPromise,
+            initPromise,
+        ]);
 
         const isNewChat = !!chat && chat.id !== previousChatId;
         if (chat && isNewChat) {
@@ -420,6 +457,10 @@ export async function createAgentManager(agent: string, options: AgentManagerOpt
         }
 
         flushClientToolsToRoom();
+
+        if (streamingManager) {
+            connectedGate.release();
+        }
 
         firstConnection = false;
 
