@@ -1338,6 +1338,7 @@ describe('createAgentManager', () => {
 
                 // Verify onNewMessage was NOT called for audio script
                 expect(mockCallback).not.toHaveBeenCalled();
+                expect(mockAnalytics.track).toHaveBeenCalledWith('agent-speak', { type: 'audio' });
             });
 
             it('should handle textual chat mode', async () => {
