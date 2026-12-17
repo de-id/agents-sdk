@@ -54,6 +54,7 @@ jest.mock('../../utils/analytics', () => ({
     getAgentInfo: jest.fn(() => ({ agentType: 'talk' })),
     getAnalyticsInfo: jest.fn(() => ({ agentType: 'talk' })),
     getErrorMessage: jest.requireActual('../../utils/analytics').getErrorMessage,
+    getScriptAnalyticsProps: jest.requireActual('../../utils/analytics').getScriptAnalyticsProps,
 }));
 jest.mock('../../utils/defer', () => ({
     defer: jest.fn(fn => fn()),
@@ -1181,7 +1182,7 @@ describe('createAgentManager', () => {
                 });
 
                 expect(result.status).toBe('success');
-                expect(mockAnalytics.track).toHaveBeenCalledWith('agent-speak', expect.any(Object));
+                expect(mockAnalytics.track).toHaveBeenCalledWith('agent-speak', { type: 'text', ssml: false });
             });
 
             it('should speak with script object', async () => {

@@ -72,14 +72,23 @@ export const safe = <T>(fn: () => T, fallback: T): T => {
     }
 };
 
+export function getScriptAnalyticsProps({ input, audio_url, ...props }: Record<string, any>) {
+    return props;
+}
+
 export function getStreamAnalyticsProps(data: any, agent: Agent, additionalProps: Record<string, any>) {
-    const { event, ...baseProps } = data;
+    const { event, response, ...baseProps } = data;
+    const script = getScriptAnalyticsProps(baseProps.script ?? {});
 
     const { language } = agent?.avatar?.voice || {};
 
     const props = {
         ...baseProps,
-        script: { ...baseProps.script, provider: { ...baseProps?.script?.provider, language } },
+        script: {
+            ...script,
+            ...(script.data && { data: getScriptAnalyticsProps(script.data) }),
+            provider: { ...script.provider, language },
+        },
         ...additionalProps,
     };
 

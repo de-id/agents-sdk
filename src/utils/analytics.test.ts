@@ -188,4 +188,25 @@ describe('getStreamAnalyticsProps', () => {
         const props = getStreamAnalyticsProps({ event: 'x', mode: 'old' }, buildRuntimeAgent(), { mode: 'new' });
         expect(props.mode).toBe('new');
     });
+
+    it('drops the spoken text and the answer when the event carries them', () => {
+        const data = {
+            event: 'stream-video/done',
+            response: 'The full answer',
+            script: { type: 'text', input: 'The full answer', provider: { type: 'elevenlabs' } },
+        };
+
+        const props = getStreamAnalyticsProps(data, buildRuntimeAgent(), {});
+
+        expect(props).not.toHaveProperty('response');
+        expect(props.script).toEqual({ type: 'text', provider: { type: 'elevenlabs', language: 'en-US' } });
+    });
+
+    it('drops the script data text when the event nests the script under data', () => {
+        const data = { event: 'stream-video/done', script: { data: { type: 'text', input: 'Hello' }, length: 5 } };
+
+        const props = getStreamAnalyticsProps(data, buildRuntimeAgent(), {});
+
+        expect(props.script).toEqual({ data: { type: 'text' }, length: 5, provider: { language: 'en-US' } });
+    });
 });
