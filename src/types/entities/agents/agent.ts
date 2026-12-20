@@ -207,6 +207,12 @@ export interface Agent {
         /** The plan group the account falls into. */
         plan_group: string;
     };
+    /**
+     * `true` when the agent's idle and talking videos carry the AI disclosure logo. Set by the Agents API.
+     *
+     * The SDK does not act on it.
+     */
+    video_has_ai_logo?: boolean;
 }
 
 /**
