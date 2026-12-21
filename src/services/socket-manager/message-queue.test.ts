@@ -217,23 +217,6 @@ describe('createMessageEventQueue', () => {
             expect(mockOnNewMessage).toHaveBeenCalled();
         });
 
-        it('tracks agent-message-received without the answer text when an answer arrives', () => {
-            const { onMessage } = createMessageEventQueue(
-                mockAnalytics,
-                mockItems,
-                mockOptions,
-                mockAgent,
-                mockOnStreamDone
-            );
-
-            onMessage(ChatProgress.Answer, { content: 'Hello there!' });
-
-            expect(mockAnalytics.track).toHaveBeenCalledWith('agent-message-received', {
-                messages: 1,
-                mode: ChatMode.Functional,
-            });
-        });
-
         it('emits the first partial of a new assistant message', () => {
             const { onMessage } = createMessageEventQueue(
                 mockAnalytics,

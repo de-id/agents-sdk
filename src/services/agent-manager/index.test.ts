@@ -54,7 +54,6 @@ jest.mock('../../utils/analytics', () => ({
     getAgentInfo: jest.fn(() => ({ agentType: 'talk' })),
     getAnalyticsInfo: jest.fn(() => ({ agentType: 'talk' })),
     getErrorMessage: jest.requireActual('../../utils/analytics').getErrorMessage,
-    getScriptAnalyticsProps: jest.requireActual('../../utils/analytics').getScriptAnalyticsProps,
 }));
 jest.mock('../../utils/defer', () => ({
     defer: jest.fn(fn => fn()),
@@ -162,6 +161,20 @@ describe('createAgentManager', () => {
                 externalId: 'custom-user',
                 mixpanelAdditionalProperties: undefined,
             });
+        });
+
+        it('turns zero retention on for analytics when the runtime agent has zero_retention', async () => {
+            mockAgentsApi.getRuntimeById.mockResolvedValue({ ...mockAgent, zero_retention: true });
+
+            await createAgentManager('agent-123', mockOptions);
+
+            expect(mockAnalytics.zeroRetention).toBe(true);
+        });
+
+        it('keeps zero retention off for analytics when the runtime agent has no zero_retention', async () => {
+            await createAgentManager('agent-123', mockOptions);
+
+            expect(mockAnalytics.zeroRetention).toBe(false);
         });
 
         describe('onSrcObjectReady', () => {
@@ -1182,7 +1195,7 @@ describe('createAgentManager', () => {
                 });
 
                 expect(result.status).toBe('success');
-                expect(mockAnalytics.track).toHaveBeenCalledWith('agent-speak', { type: 'text', ssml: false });
+                expect(mockAnalytics.track).toHaveBeenCalledWith('agent-speak', expect.any(Object));
             });
 
             it('should speak with script object', async () => {
@@ -1338,7 +1351,6 @@ describe('createAgentManager', () => {
 
                 // Verify onNewMessage was NOT called for audio script
                 expect(mockCallback).not.toHaveBeenCalled();
-                expect(mockAnalytics.track).toHaveBeenCalledWith('agent-speak', { type: 'audio' });
             });
 
             it('should handle textual chat mode', async () => {

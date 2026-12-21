@@ -34,7 +34,7 @@ import { isStreamsV2Agent } from '@sdk/utils/agent';
 import { isChatModeWithoutChat, isTextualChat } from '@sdk/utils/chat';
 import { parseMessagePartsMemo } from '@sdk/utils/content-parser';
 import { createAgentsApi } from '../../api/agents';
-import { getAgentInfo, getAnalyticsInfo, getScriptAnalyticsProps } from '../../utils/analytics';
+import { getAgentInfo, getAnalyticsInfo } from '../../utils/analytics';
 import { defer } from '../../utils/defer';
 import { toErrorAnalytics } from '../../utils/error-analytics';
 import { retryOperation } from '../../utils/retry-operation';
@@ -202,6 +202,7 @@ export async function createAgentManager(agent: string, options: AgentManagerOpt
     }
 
     analytics.enrich(getAgentInfo(agentEntity));
+    analytics.zeroRetention = agentEntity.zero_retention === true;
 
     const { onMessage, clearQueue } = createMessageEventQueue(analytics, items, managerOptions, agentEntity, reason => {
         items.socketManager?.disconnect();
@@ -928,7 +929,7 @@ export async function createAgentManager(agent: string, options: AgentManagerOpt
             }
 
             const script = getScript();
-            analytics.track('agent-speak', getScriptAnalyticsProps(script));
+            analytics.track('agent-speak', script);
             latencyTimestampTracker.update();
 
             if (items.messages && script.type === 'text') {

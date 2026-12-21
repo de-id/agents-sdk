@@ -207,6 +207,14 @@ export interface Agent {
         /** The plan group the account falls into. */
         plan_group: string;
     };
+    /**
+     * Whether the account the SDK authenticates with has zero data retention. The Agents API sets it only when it
+     * does, and the SDK then leaves message text, and the text and audio URL of speak scripts, out of its analytics
+     * events.
+     *
+     * @hidden
+     */
+    zero_retention?: boolean;
 }
 
 /**
