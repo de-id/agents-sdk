@@ -202,6 +202,7 @@ export async function createAgentManager(agent: string, options: AgentManagerOpt
     }
 
     analytics.enrich(getAgentInfo(agentEntity));
+    analytics.zeroRetention = agentEntity.zero_retention === true;
 
     const { onMessage, clearQueue } = createMessageEventQueue(analytics, items, managerOptions, agentEntity, reason => {
         items.socketManager?.disconnect();

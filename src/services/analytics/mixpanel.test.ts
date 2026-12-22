@@ -67,3 +67,53 @@ describe('initializeAnalytics offline buffer', () => {
         expect(fetchSpy).toHaveBeenCalledTimes(1);
     });
 });
+
+describe('initializeAnalytics zero retention', () => {
+    const originalFetch = globalThis.fetch;
+    let fetchSpy: jest.Mock;
+
+    const buildProps = () => ({
+        content: 'Hello there!',
+        script: { type: 'text', input: 'Hello there!', provider: { type: 'elevenlabs' } },
+        parts: [{ type: 'audio', audio_url: 'https://cdn.example.com/hello.mp3', response: 'Hello there!' }],
+        error: { kind: 'HttpError', message: 'Hello there!' },
+        messages: 1,
+    });
+
+    const sentProperties = () =>
+        JSON.parse((fetchSpy.mock.calls[0][1] as { body: URLSearchParams }).body.get('data')!)[0].properties;
+
+    beforeEach(() => {
+        _resetOfflineBufferForTests();
+        fetchSpy = jest.fn().mockResolvedValue({ ok: true });
+        (globalThis as unknown as { fetch: jest.Mock }).fetch = fetchSpy;
+    });
+
+    afterEach(() => {
+        (globalThis as unknown as { fetch: typeof originalFetch }).fetch = originalFetch;
+    });
+
+    it('drops the chat text at any depth when zero retention is on', async () => {
+        const analytics = initializeAnalytics({ token: 't', agentId: 'a' });
+        analytics.zeroRetention = true;
+        const props = buildProps();
+
+        await analytics.track('agent-video', props);
+
+        const sent = sentProperties();
+        expect(sent).not.toHaveProperty('content');
+        expect(sent.script).toEqual({ type: 'text', provider: { type: 'elevenlabs' } });
+        expect(sent.parts).toEqual([{ type: 'audio' }]);
+        expect(sent.error).toEqual({ kind: 'HttpError' });
+        expect(sent.messages).toBe(1);
+        expect(props).toEqual(buildProps());
+    });
+
+    it('keeps the chat text when zero retention is off', async () => {
+        const analytics = initializeAnalytics({ token: 't', agentId: 'a' });
+
+        await analytics.track('agent-video', buildProps());
+
+        expect(sentProperties()).toMatchObject(buildProps());
+    });
+});

@@ -14,6 +14,7 @@ export interface Analytics {
     token: string;
     distinct_id?: string;
     isEnabled: boolean;
+    zeroRetention?: boolean;
     chatId?: string;
     agentId: string;
     owner_id?: string;
@@ -36,6 +37,8 @@ interface MixpanelEvents {
 }
 
 const mixpanelUrl = 'https://api-js.mixpanel.com/track/?verbose=1&ip=1';
+
+const chatTextKeys = ['content', 'input', 'audio_url', 'response', 'message'];
 
 // Re-send analytics that failed to POST (e.g. a network drop) once connectivity returns.
 const MAX_QUEUE = 50;
@@ -135,6 +138,14 @@ export function initializeAnalytics(config: AnalyticsOptions): Analytics {
                     'User Agent': navigator.userAgent,
                 },
             };
+
+            if (this.zeroRetention) {
+                eventData.properties = JSON.parse(
+                    JSON.stringify(eventData.properties, (key, value) =>
+                        chatTextKeys.includes(key) ? undefined : value
+                    )
+                );
+            }
 
             flushQueue();
             postEvents([eventData]).catch(() => enqueueFailed(eventData));
