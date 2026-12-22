@@ -76,6 +76,7 @@ describe('initializeAnalytics zero retention', () => {
         content: 'Hello there!',
         script: { type: 'text', input: 'Hello there!', provider: { type: 'elevenlabs' } },
         parts: [{ type: 'audio', audio_url: 'https://cdn.example.com/hello.mp3', response: 'Hello there!' }],
+        error: { kind: 'HttpError', message: 'Hello there!' },
         messages: 1,
     });
 
@@ -103,6 +104,7 @@ describe('initializeAnalytics zero retention', () => {
         expect(sent).not.toHaveProperty('content');
         expect(sent.script).toEqual({ type: 'text', provider: { type: 'elevenlabs' } });
         expect(sent.parts).toEqual([{ type: 'audio' }]);
+        expect(sent.error).toEqual({ kind: 'HttpError' });
         expect(sent.messages).toBe(1);
         expect(props).toEqual(buildProps());
     });

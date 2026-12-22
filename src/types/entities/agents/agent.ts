@@ -209,8 +209,8 @@ export interface Agent {
     };
     /**
      * Whether the account the SDK authenticates with has zero data retention. The Agents API sets it only when it
-     * does, and the SDK then leaves message text, and the text and audio URL of speak scripts, out of its analytics
-     * events.
+     * does, and the SDK then leaves message text, error messages, and the text and audio URL of speak scripts, out of
+     * its analytics events.
      *
      * @hidden
      */
