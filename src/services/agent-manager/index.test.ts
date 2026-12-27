@@ -163,6 +163,20 @@ describe('createAgentManager', () => {
             });
         });
 
+        it('should turn zero retention on for analytics when the runtime agent has zero_retention', async () => {
+            mockAgentsApi.getRuntimeById.mockResolvedValue({ ...mockAgent, zero_retention: true });
+
+            await createAgentManager('agent-123', mockOptions);
+
+            expect(mockAnalytics.zeroRetention).toBe(true);
+        });
+
+        it('should keep zero retention off for analytics when the runtime agent has no zero_retention', async () => {
+            await createAgentManager('agent-123', mockOptions);
+
+            expect(mockAnalytics.zeroRetention).toBe(false);
+        });
+
         describe('onSrcObjectReady', () => {
             const withoutSrcObjectReady = () => {
                 const { onSrcObjectReady, ...callbacks } = mockOptions.callbacks;
