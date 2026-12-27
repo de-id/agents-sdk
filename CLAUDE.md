@@ -15,10 +15,10 @@ Project rules for Claude Code in `@d-id/client-sdk`.
 
 ## Zero data retention
 
-When the agent has `zero_retention`, no chat text goes to Mixpanel. The filter in `src/services/analytics/mixpanel.ts` drops only the names in `chatTextKeys`, so a new name passes.
+When the agent has `zero_retention`, no chat text goes to Mixpanel. Chat text is what the user or the agent says, also inside an error. The filter in `src/services/analytics/mixpanel.ts` drops only the names in `chatTextKeys`, so a new name passes.
 
-- **A new analytics property that can hold what the user or the agent said** goes into `chatTextKeys`, with a test.
-- **A new `track()` call gets listed fields** (ids, counts, times), never a whole server event or message.
+- **A new analytics property that can hold chat text** goes into `chatTextKeys`, with a test. An error goes through `toErrorAnalytics()`.
+- **A new `track()`, `linkTrack()` or `enrich()` call gets listed fields**, never a spread of a server event or message.
 - **All analytics go through that file**, because the filter is only there.
 
 ## Before committing
