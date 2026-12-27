@@ -13,6 +13,14 @@ Project rules for Claude Code in `@d-id/client-sdk`.
 - **Doc comments must be true to the code.** Verify a behaviour claim at its call site before writing it; do not restate the README.
 - Preview locally with `yarn docs:serve` (builds, then serves the site at http://localhost:4173 and opens it).
 
+## Zero data retention
+
+When the agent has `zero_retention`, no chat text goes to Mixpanel. The filter in `src/services/analytics/mixpanel.ts` drops only the names in `chatTextKeys`, so a new name passes.
+
+- **A new analytics property that can hold what the user or the agent said** goes into `chatTextKeys`, with a test.
+- **A new `track()` call gets listed fields** (ids, counts, times), never a whole server event or message.
+- **All analytics go through that file**, because the filter is only there.
+
 ## Before committing
 
 `yarn lint:fix`, then `yarn type-check && yarn test:ci && yarn docs:check`.
